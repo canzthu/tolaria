@@ -5,6 +5,7 @@ import {
   filterEntriesToVisibleWorkspaces,
   graphWorkspaceVaults,
   graphWorkspaceVaultsForLoading,
+  normalizeWorkspaceSlug,
   vaultPathForEntry,
   visibleWorkspacePaths,
   workspaceIdentityFromVault,
@@ -15,6 +16,14 @@ const vaults: VaultOption[] = [
   { label: 'Personal', path: '/personal', alias: 'personal', available: true, mounted: true },
   { label: 'Team', path: '/team', alias: 'team', available: true, mounted: true },
 ]
+
+describe('normalizeWorkspaceSlug', () => {
+  it('normalizes user input and rejects empty slugs', () => {
+    expect(normalizeWorkspaceSlug('  Laputa / Main  ')).toBe('laputa-main')
+    expect(normalizeWorkspaceSlug(' --- ')).toBeNull()
+    expect(normalizeWorkspaceSlug(null)).toBeNull()
+  })
+})
 
 function vaultsWithMalformedPath(): VaultOption[] {
   return [
@@ -68,6 +77,15 @@ describe('workspaceIdentityFromVault', () => {
     expect(workspace.label).toBe('laputa')
     expect(workspace.alias).toBe('laputa')
     expect(workspace.shortLabel).toBe('LA')
+  })
+
+  it('uses the final folder name when a Windows vault label contains its full path', () => {
+    const workspace = workspaceIdentityFromVault({
+      label: String.raw`C:\Users\mabachan\Documents\My Vault`,
+      path: String.raw`C:\Users\mabachan\Documents\My Vault`,
+    } as VaultOption)
+
+    expect(workspace.label).toBe('My Vault')
   })
 
   it('keeps the slug path-derived when the display name changes', () => {

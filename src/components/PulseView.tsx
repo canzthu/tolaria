@@ -4,11 +4,13 @@ import { cn } from '@/lib/utils'
 import { isTauri, mockInvoke } from '../mock-tauri'
 import { useDragRegion } from '../hooks/useDragRegion'
 import { useInitialPulseLoad } from '../hooks/useInitialPulseLoad'
+import { useDateDisplayFormat } from '../hooks/useAppPreferences'
 import type { PulseCommit, PulseFile } from '../types'
 import { relativeDate } from '../utils/noteListHelpers'
 import { openExternalUrl } from '../utils/url'
 import { isMac, MACOS_TRAFFIC_LIGHT_SAFE_PADDING } from '../utils/platform'
-import { getLocaleDateLocale, translate, type AppLocale } from '../lib/i18n'
+import { translate, type AppLocale } from '../lib/i18n'
+import { formatDateValueForDisplay, type DateDisplayFormat } from '../utils/dateDisplay'
 import { GitRepositorySelect } from './GitRepositorySelect'
 import type { GitRepositoryOption } from '../utils/gitRepositories'
 import {
@@ -66,18 +68,11 @@ function isYesterday(dateKey: string): boolean {
   return dateKey === formatDateKey(new Date(Date.now() - 86400000))
 }
 
-function formatDayLabel(dateKey: string, locale: AppLocale): string {
+function formatDayLabel(dateKey: string, locale: AppLocale, dateDisplayFormat: DateDisplayFormat): string {
   if (isToday(dateKey)) return translate(locale, 'pulse.today')
   if (isYesterday(dateKey)) return translate(locale, 'pulse.yesterday')
 
-  const date = new Date(`${dateKey}T00:00:00`)
-  const dateLocale = getLocaleDateLocale(locale)
-  return date.toLocaleDateString(dateLocale, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  return formatDateValueForDisplay(dateKey, dateDisplayFormat, locale)
 }
 
 const STATUS_ICON = {
@@ -93,7 +88,7 @@ const STATUS_COLOR = {
 } as const
 
 const PULSE_ROW_FOCUS_CLASS_NAME =
-  'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/70 focus-visible:ring-inset'
+  'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-halo focus-visible:ring-inset'
 const PULSE_EDGE_TO_EDGE_ROW_CLASS_NAME = '-mx-4 rounded-none px-4'
 
 function SummaryBadges({ added, modified, deleted }: { added: number; modified: number; deleted: number }) {
@@ -171,6 +166,7 @@ function CommitCard({
   locale: AppLocale
   onOpenNote?: (path: string, commitHash?: string) => void
 }) {
+  const dateDisplayFormat = useDateDisplayFormat()
   const [expanded, setExpanded] = useState(false)
   const Chevron = expanded ? CaretDown : CaretRight
   const toggleExpanded = useCallback(() => setExpanded((value) => !value), [])
@@ -185,7 +181,7 @@ function CommitCard({
             'flex min-w-0 flex-1 items-start justify-between border-none bg-transparent py-2 text-left transition-colors',
             PULSE_ROW_FOCUS_CLASS_NAME,
             PULSE_EDGE_TO_EDGE_ROW_CLASS_NAME,
-            expanded ? 'bg-accent/40' : 'hover:bg-accent/40 focus-visible:bg-accent/40',
+            expanded ? 'bg-muted' : 'hover:bg-muted focus-visible:bg-muted',
           )}
           style={{ gap: 8 }}
           onClick={toggleExpanded}
@@ -197,7 +193,7 @@ function CommitCard({
               <span className="truncate text-[13px] font-medium text-foreground">{commit.message}</span>
             </div>
             <div className="flex items-center" style={{ gap: 8 }}>
-              <span className="text-[11px] text-muted-foreground">{relativeDate(commit.date)}</span>
+              <span className="text-[11px] text-muted-foreground">{relativeDate(commit.date, dateDisplayFormat, locale)}</span>
               {!commitUrl && <span className="text-[11px] font-mono text-muted-foreground">{commit.shortHash}</span>}
               <SummaryBadges added={commit.added} modified={commit.modified} deleted={commit.deleted} />
             </div>
@@ -205,7 +201,7 @@ function CommitCard({
         </button>
         {commitUrl && (
           <a
-            className="mt-2 flex shrink-0 items-center text-[11px] font-mono text-primary no-underline hover:underline"
+            className="mt-2 flex shrink-0 items-center text-[11px] font-mono text-[var(--accent-blue)] no-underline hover:underline"
             style={{ gap: 3 }}
             href={commitUrl}
             onClick={(e) => {
@@ -259,7 +255,7 @@ function DayGroup({
       <button
         type="button"
         className={cn(
-          'flex w-full cursor-pointer select-none items-center border-0 border-b border-border bg-muted/50 text-left transition-colors hover:bg-muted focus-visible:bg-muted',
+          'flex w-full cursor-pointer select-none items-center border-0 border-b border-border bg-muted text-left transition-colors hover:bg-muted focus-visible:bg-muted',
           PULSE_ROW_FOCUS_CLASS_NAME,
         )}
         style={{ padding: '6px 16px', gap: 6 }}
@@ -335,7 +331,7 @@ function PulseHeader({
             <CaretRight size={14} weight="bold" />
           </button>
         )}
-        <Pulse size={16} className="text-primary" />
+        <Pulse size={16} className="text-[var(--accent-blue)]" />
         <span className="text-[14px] font-semibold text-foreground">{translate(locale, 'pulse.title')}</span>
       </div>
     </div>
@@ -400,11 +396,12 @@ function PulseFeed(options: {
   loadingMore: boolean
   error: string | null
   locale: AppLocale
+  dateDisplayFormat: DateDisplayFormat
   onOpenNote?: (path: string, commitHash?: string) => void
   onRetry: () => void
   sentinelRef: React.RefObject<HTMLDivElement | null>
 }) {
-  const { commits, dayGroups, loading, loadingMore, error, locale, onOpenNote, onRetry, sentinelRef } = options
+  const { commits, dayGroups, loading, loadingMore, error, locale, dateDisplayFormat, onOpenNote, onRetry, sentinelRef } = options
   if (loading) {
     return (
       <div className="flex items-center justify-center" style={{ padding: 32 }}>
@@ -426,7 +423,7 @@ function PulseFeed(options: {
       {Array.from(dayGroups.entries()).map(([day, dayCommits]) => (
         <DayGroup
           key={day}
-          label={formatDayLabel(day, locale)}
+          label={formatDayLabel(day, locale, dateDisplayFormat)}
           commits={dayCommits}
           locale={locale}
           onOpenNote={onOpenNote}
@@ -445,6 +442,7 @@ function PulseFeed(options: {
 const PAGE_SIZE = 20
 
 export const PulseView = memo(function PulseView(options: PulseViewProps) {
+  const dateDisplayFormat = useDateDisplayFormat()
   const {
     vaultPath,
     onOpenNote,
@@ -523,6 +521,7 @@ export const PulseView = memo(function PulseView(options: PulseViewProps) {
           loadingMore={loadingMore}
           error={error}
           locale={locale}
+          dateDisplayFormat={dateDisplayFormat}
           onOpenNote={onOpenNote}
           onRetry={retryLoad}
           sentinelRef={sentinelRef}

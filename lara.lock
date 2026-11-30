@@ -2,6 +2,93 @@ version: 1.1.0
 files:
   e6ab9bf36c30b9d72bc97897e0d89a16:
     command.noMatches: a2a97d96e196148e04c51c47d985e327
+    layout.label: ebd9bec4d70abc789d439c1f136b0538
+    layout.list: 4ee29ca12c7d126654bd0e5275de6135
+    layout.kanban: 39b32dd45982038aa5704ca2728334ee
+    layout.calendar: 8ff922bbcd8ad41cdfc48d3c5163b2ab
+    layout.graph: 4cdbd2bafa8193091ba09509cedf94fd
+    calendar.dateProperty: 7adcd66b5fe1377fdc9f3cb8e3776412
+    calendar.dateMenu: 2a9d832baa5148bcda1c372a25000ece
+    calendar.endDate: b7de7e4247d4ab279ef031b7a44c201d
+    calendar.noEndDate: 6adf97f83acf6453d4a6a4b1070f3754
+    calendar.created: 0eceeb45861f9585dd7a97a3e36f85c6
+    calendar.modified: 35e0c8c0b180c95d4e122e55ed62cc64
+    calendar.showWeekends: c8dfe8de612817f8631d6c927c656977
+    calendar.viewLabel: f3bbe0849020dcfb35fe37c121f4f967
+    calendar.month: 7cbb885aa1164b390a0bc050a64e1812
+    calendar.week: d2ce009594dcc60befa6a4e6cbeb71fc
+    calendar.today: 1dd1c5fb7f25cd41b291d43a89e3aefd
+    calendar.todayHint: 47a23c652a2e04c0963f15326ebef11a
+    calendar.previousMonth: 31092a4cf85b77f80fdc80611ba82370
+    calendar.nextMonth: d0b3a5fdac851b5d097b9afd3af92688
+    calendar.previousWeek: cb2c296c5e20016a5ffdaf4fed7e61cf
+    calendar.nextWeek: a6f718c9523a340169d67ba08e64199f
+    calendar.more: ee3a220a25f825b902611b941f4c15d1
+    calendar.addOnDay: cfc97002bcd863800864d4992b993da1
+    calendar.gridLabel: 609fd1842e97b9b5ac740b2446d890fa
+    calendar.tray.title: 6c89d34e72b57d009141ea4f8b238cda
+    calendar.tray.toggle: 6b4961d04b2519eac8714b9b48b6bd67
+    calendar.tray.close: f989ab665501b9a35cc3acd742c1d4d0
+    calendar.tray.empty: dc89daf1475c0faf7210b8893941ddd4
+    calendar.tray.dragHint: 9ac50d7bd62bb309bf3ab84e2dc802fc
+    calendar.tray.invalid: 6f19f4e4ecdcdb0a236cdca6b5fb1042
+    calendar.empty.title: 2e17af2cd235361485646fb860493d68
+    calendar.empty.noDateProperty: 47d404b072de21c45e9b8c06b0c80a76
+    calendar.empty.missingProperty: 6989c342e68a1f0aea8b73d4138ec171
+    calendar.empty.addProperty: 0a3a708e7c3849250c9446b9627a1971
+    calendar.useProperty: 1516fe9a176b5c85271f503dd9aa135b
+    calendar.useCreated: 9ab2dd6f26cb4fdfd038dcf7fdfe073b
+    calendar.useModified: 6c4991aa0200cba076dd7db44eecb1aa
+    calendar.clearEndDate: a37ef33e7e2e4d05e1a073cf3c11e213
+    graph.noType: 11e3386d0e16c0eb5c6a782bc6f6646d
+    graph.filters.label: ac0f33646f37509ba6c48e5e56a0d64a
+    graph.filters.edges: bd908db5ccb07777ced8023dffc802f4
+    graph.filters.wikiLinks: a632110383678ec9a5c2ff75d0bac224
+    graph.filters.types: f2d346b1bb7c1c85ab6f7f21e3666b9f
+    graph.filters.display: 498f79c4c5bbde77f1bceb6c86fd0f6d
+    graph.filters.orphans: ed0d14c3f05b743de2c6607d96003406
+    graph.filters.labels: 3ad6cb6100190c8f81e99fd52debf7ef
+    graph.zoomIn: 7b91156d64b76a5dda815937fce9119d
+    graph.zoomOut: 52ebc26c2921d5b84fc670dff9891821
+    graph.fit: f63ca3deba069ca98f9c093f7fafa444
+    graph.canvasLabel: b54cbdf241ddb967b5790ea2358b6aca
+    graph.empty.title: 47d6911e6b1cd3f834c69d51c6901a86
+    graph.empty.body: bca5080a63b333292a44d5021a242195
+    graph.empty.filteredTitle: 47bb82327badbdec79f2b5321d56ceff
+    graph.empty.filteredBody: a2af0bd155b517f402099fa214b14e78
+    graph.empty.resetFilters: 8bca92e006f955be7219f997638e7e63
+    graph.settings.label: c86f4a28325d45ac0aa0a862556e4dc4
+    graph.settings.display: b9987a246a537f4fe86f1f2e3d10dbdb
+    graph.settings.textFadeThreshold: 7492a5d8eb10c0751f6006c64a436d0f
+    graph.settings.nodeSizeScale: 576be828257fef81586078e09f023f12
+    graph.settings.linkThickness: 3e1fe1c1ac40eb8547754562ba75077b
+    graph.settings.showArrows: 4e05974b02cc4aa95db4d85baef6b6b4
+    graph.settings.forces: a106ee7abe6c52a7443defa96e17b7af
+    graph.settings.centerForce: 26db3c086e9c2a720b79b4148530230b
+    graph.settings.repelForce: 8d52c65d4cd828b9fc56ac558bee9451
+    graph.settings.linkForce: 492bd4f9633145746d35b1dca27cf033
+    graph.settings.linkDistance: 5d85712c51ee828074da8b0b6b7b5912
+    graph.settings.restoreDefaults: 9fa0d187c8f26d348e17d4b5b58e67e5
+    layout.current: af25ac292368a061ee5af1c300ef4491
+    layout.groupBy: be87d8c3de2675bbc53f9442af9d8feb
+    layout.groupByProperty: 5e966c47c22f541912c31875824828cc
+    layout.cardFields: a79bf3d07790a40b0b40f8a9585d0dd5
+    layout.noValue: 4073be4cbc7d01e4d4ae11641bf84cdf
+    layout.noPropertyValues: 74ec1a0f19708fb813362281328f491a
+    layout.useList: 00c0d72b10cfdfb0b10200a16a1d0326
+    layout.closePanel: ab7d21e78e36541208056d780c43d0a9
+    layout.boardLabel: 94a244743460574a422961c9188e4b42
+    layout.columnLabelOne: 774e8fc479a155b3df04e1f08b889658
+    layout.columnLabelMany: 7663940eefdbe928dbd6d132c460f983
+    layout.columnRole: 1afd32818d1c9525f82aff4c09efd254
+    layout.cardRole: 5dd2199ad68327cc76d583b057aee7d5
+    layout.collapseColumn: 14dec9a2113cfd0fd6c9f6528ad25c90
+    layout.expandColumn: fbc2f6aa211e2eebe6927688b39dafd1
+    layout.hideColumn: a6a275268775b705be350b64a85089c6
+    layout.dragToResize: f6d76dbbd2919ceec7d9ce66747fdd29
+    layout.clickToCollapse: 681f0e0ac587680f1dd679f1005a49d9
+    layout.showColumn: 0824b42050584f99fb755b9c2595976c
+    layout.hiddenColumns: f354a31c1adce1922564e25c077c828c
     command.palettePlaceholder: 6d6b61b4c08ed382ad7ba406a9ba395d
     command.footerNavigate: e3808db59d29bcfc91532d6539c4f9ae
     command.footerSelect: 6d73339906ed42e20f6be91bf7f5f4a9
@@ -192,6 +279,11 @@ files:
     command.view.editorNoteList: b9604b1609eb6f581cd9570dca72d3f0
     command.view.fullLayout: 1cebdf839eee2b1713828731aaa3b507
     command.view.toggleProperties: 54f12756a363401243d82cbd0466117e
+    command.view.toggleNoteListLayout: 8616daa1ff557a6f4f4f4a8132eacd3d
+    command.view.showAsList: e8178b8eb11d413ab5274517c8ff9c94
+    command.view.showAsKanban: ea4311ef93611d278090e14b675ccaf6
+    command.view.showAsCalendar: 173ae197736af419e2e1a2662ebfcc68
+    command.view.showAsGraph: 4e356576ee006ae864f41b2b0450b658
     command.view.toggleDiff: 148a10ef6f04f897e73289f529ecae86
     command.view.toggleRaw: 9b622257cd6345ceaf58e42b1410899b
     command.view.noteWidthNormal: d29ab88a55ae178bf4b5257201e51801
@@ -250,7 +342,7 @@ files:
     settings.workspaces.slugAria: 1d9e314005db037b4a83a220a45f3d77
     settings.workspaces.nameTooltip: 5c12e3507377eadae5c2340462dda553
     settings.workspaces.labelTooltip: b1b87a2affcd504e54bf97100e3d9c34
-    settings.workspaces.slugTooltip: daa690f5855e35d1cfa9dbffe1870d40
+    settings.workspaces.slugTooltip: 26378d4c86b38f100fb5e9ee9796d168
     settings.workspaces.color: cb5feb1b7314637725a2e73bdc9f7295
     settings.workspaces.moveUpAria: 2ade43872ef9432d14af83056304c6d7
     settings.workspaces.moveDownAria: ed1ef4a310797ac84894a224bf4c77a6
@@ -303,10 +395,12 @@ files:
     settings.vaultContent.title: f15c1cae7882448b3fb0404682e17e61
     settings.vaultContent.description: a53487bf1c7898a1459dc1510e216f7d
     settings.dateDisplay.default: 915e8ca934abe6625e17695ee7ae266a
-    settings.dateDisplay.defaultDescription: 502ed7ff7b9c0fe5971e8cb0576e91f6
+    settings.dateDisplay.defaultDescription: e286107c4a43a06a0a4fbb1ecd7c7a91
     settings.dateDisplay.us: abe1c573145c4419ba8bb158cf0068d6
     settings.dateDisplay.european: 0b4f509278b2919973c5d1ae906c162b
     settings.dateDisplay.friendly: 81e56440280f6dfaef0eb503ca301578
+    settings.dateDisplay.short: 38a5e50b590c43f85cff738808958317
+    settings.dateDisplay.shortCurrentYear: 75d6e7b83391de9c6bdf8720439ee155
     settings.dateDisplay.iso: 89b4ef461b67eb141eadd0fc6caa8d8d
     settings.noteWidth.default: 66be0f882801fd19468181f31f58dc20
     settings.noteWidth.defaultDescription: 2b5fb6d7dfa2b1da1e47bcac30f58e8d
@@ -548,6 +642,13 @@ files:
     sidebar.nav.inbox: 3882d32c66e7e768145ecd8f104b0c08
     sidebar.nav.allNotes: cd76cf851b08a9d2feafaf255bc1f4d5
     sidebar.nav.archive: e727b00944f81e1d0a95c12886ac4641
+    sidebar.chrome.sync: d8e87c0927539672f54462c837be0b7f
+    sidebar.chrome.noSync: 9a942ab8f25cc25181a61c28e7ad4389
+    sidebar.chrome.syncJustNow: 58038ee4a4e2d0e2f764aa223fbecfae
+    sidebar.chrome.syncMinutesAgo: 879bddc5ef95d8cd2d3d0d94d60daca0
+    sidebar.chrome.syncRepository: 33fcf2b3ec4686d9cd06051c726d0ba2
+    sidebar.chrome.viewChanges: c72561c9203a41e4596a9d4b76c919a1
+    sidebar.chrome.viewHistory: dbda87480bc504af285e7ed4b775df61
     sidebar.group.favorites: 953bf4d5e8a1807c15dec4e255384b1d
     sidebar.group.views: 8f56a72923a6ca8ff53462533d89e567
     sidebar.group.types: 6b20155008db90cf7589c07baa7334e9
@@ -576,6 +677,7 @@ files:
     sidebar.action.createNoteInFolderMenu: b1dbc8fe9fa4e735ef9d8baacff46377
     sidebar.action.createFolderInFolderMenu: 21a068a0d74b87c91f795d7fb3e52ad6
     sidebar.action.revealFolderMenu: 76f4ed52da9937ae432dcf5a108fabb4
+    sidebar.action.showSidebar: babeac99d3c7fd005b057af8acfc659f
     sidebar.action.copyFolderPathMenu: 1779ec6018a385912c1a5499a1bbf2b2
     sidebar.action.renameFolderMenu: deb1d8fa030292e7eda2c244b313aca2
     sidebar.action.deleteFolderMenu: c78c889ac7396dc148fc859c9221e545
@@ -588,6 +690,7 @@ files:
     sidebar.section.showInSidebar: e38d073926d6fb3dfc4d4347708e3cf5
     sidebar.section.toggle: 2992ffbc76e607a2dc0e99781f101637
     sidebar.disabled.comingSoon: 81151a1669ebd695e837f304a0d8ec79
+    noteList.createdDate: ff4997dacb5eb36fd1d6dae3f60a986f
     noteList.title.archive: e727b00944f81e1d0a95c12886ac4641
     noteList.title.changes: c112bb3542e98308d12d5ecb10a67abc
     noteList.title.inbox: 3882d32c66e7e768145ecd8f104b0c08
@@ -595,8 +698,18 @@ files:
     noteList.title.view: 4351cfebe4b61d8aa5efa1d020710005
     noteList.title.notes: f4c6f851b00d5518bf888815de279aba
     noteList.searchPlaceholder: 4857cd2689a0a40eb4a77cdc745c518e
+    noteList.mobileSearchPlaceholder: 13348442cc6a27032d2b4aa28b75a5d3
     noteList.searchAction: 5012120fc480c67686dd22ee2f9493cd
+    noteList.tooltip.layout: a7a6670e8ae5e850d9e36e6cd8414351
+    noteList.tooltip.sort: c382335c1d1c38616b82825e51662951
+    noteList.tooltip.groupBy: ab63d5b038f99c97b46b27f3445e257f
+    noteList.tooltip.search: 5012120fc480c67686dd22ee2f9493cd
+    noteList.tooltip.properties: 5bf2a26f6cc6ad155a7fefc7dbaf6d04
+    noteList.tooltip.graphFilters: 6836237b5b80b9ad3d271d616672d8a6
     noteList.clearSearch: 9983381c21069a3d6e4432e0aaea0079
+    noteList.recentSearches: 8173dbf786c0d6bc93bdb6f54d6889d3
+    noteList.recentlyOpened: c1c9cdb573086d9ba74d34dba49eb3ef
+    noteList.noResults: c49c29bb6656c1f25f2cfac84f83b5ba
     noteList.quickOpenCreate: a4e964a3bc5b25e7ae87163624731e05
     noteList.createNote: f1484bc40bd3fe3430c13fb89e2ce1af
     noteList.context.renameNote: c31c2b468229232ad6287e734fe67d96
@@ -631,6 +744,7 @@ files:
     noteList.properties.customizeInboxColumns: e7cf53b914ce1079801eeee603875660
     noteList.properties.customizeViewColumns: a5612e5d2aa2e86941d536a85b27c8b4
     noteList.properties.showInNoteList: f22a57c5fc14ff477000cc66d837c344
+    noteList.properties.computed: 0cb1e143177c235742c288f5a895e8ea
     noteList.properties.searchPlaceholder: 9c7569eb531ff041b2b7cf4de1e5a619
     noteList.properties.searchLabel: de1bc9695d5e79a75296abf74dc25056
     noteList.properties.noMatches: 1627ecc53b9e97c94b2b6b1b93a58721
@@ -750,6 +864,8 @@ files:
     editor.blockType.numberedList: bf087c065d8d3f2e77bc07a82c07df52
     editor.blockType.checklist: a5d727df2ce2d168bae39c78df4b9054
     editor.blockType.codeBlock: febf6b24daaaeced55c4cc4db7dc931b
+    editor.placeholder: 145afb80fbbaaa665c0a9045cd482223
+    editor.placeholder.title: b78a3223503896721cca1303f776159b
     editor.toolbar.rawReturn: 5ddcf5e0dc8b933b344bb6ca3d8e131d
     editor.toolbar.rawOpen: 89ad60735a649b60dacd2301cda0c4ec
     editor.toolbar.noteWidthNormal: 9bb55413ec536c4a8fa41c4c4464ab44
@@ -776,6 +892,29 @@ files:
     editor.toolbar.copyFilePath: 64c6cec5ca57efbb8c9c93ae5fbccd27
     editor.toolbar.copyNoteDeepLink: 0fff274a7c47e7c12457c0b7412e86ce
     editor.toolbar.copyNoteGitUrl: 04a732b98f7585e3c3b5474688e0baac
+    noteHistory.menuItem: f6a738f75f76f62a241636eca02cd87d
+    noteHistory.title: f6a738f75f76f62a241636eca02cd87d
+    noteHistory.description: 7d611e2039bf46ea82dcca31c95b71b2
+    noteHistory.loading: 225a26ccdbece383ff9e7dd2175bdc2b
+    noteHistory.loadFailed: 02bf096a893304a770e1c96b285efebe
+    noteHistory.empty: 2386702aab4bc6bcefef32bdfbb3c6a8
+    noteHistory.latest: cd118d21c3b0b4762c6e0063661e6e45
+    noteHistory.byAuthor: 2eb2975d32e9b5af6d5de36c82656a21
+    noteHistory.pickVersion: bab4e608c67c28a59392213c9ae6e9ae
+    noteHistory.previewLoading: bf283aee3105789764b843e9e89d2a0b
+    noteHistory.previewFailed: d9e4f29f39dbdd840e5744ee6285183a
+    noteHistory.previewHeading: 7955bb8b048ead21759d4c4cc433e505
+    noteHistory.legendRemoved: 38a230f50c7bf62cb6e0e0443093cb4b
+    noteHistory.legendAdded: 9f3353f2afb18cd71d190c21d8e6a6c1
+    noteHistory.sameAsNow: 48c83ecbd3d336330d1713cfc77a1c7e
+    noteHistory.tooLarge: a72d8a3f778bc77ed91dd752e3ba1e2c
+    noteHistory.unchangedLines: d99a513264708e7f2f8c8fb26b706c33
+    noteHistory.restore: 5b66e3c9d6ff3f461c58d8b198dbff66
+    noteHistory.restoring: b983279a728d2b9e7b96078c6ea58d28
+    noteHistory.restored: 9a78cc68ad5b2acf7560ea6276e89f45
+    noteHistory.unchanged: dcb5a86dd235af1801bc540540a0e1e2
+    noteHistory.restoreFailed: b6a4c794c910ff8516ed9c71e65447c3
+    noteHistory.viewOnly: 44018663db990b69d1b1a18454cc29bb
     editor.toolbar.exportPdf: 7a39acf8742a59d1a4f7ae064b6219a0
     editor.toolbar.moreActions: 89e19353176b94068dec4c768c25e70b
     editor.toolbar.openProperties: 948b90b60b8ce827f179e8c5b85b112e
@@ -923,6 +1062,7 @@ files:
     update.checking: a07813cc05571f23ce8dd7039583d7da
     update.error.check: bd0a71f91dc93d5dfc4b7102a31e49eb
     update.error.download: d7fde6036c55373b5cd605d721ca2fb2
+    update.error.package: 0a809a41413d5e51585744e65fc25a52
     update.releaseNotes: 5dd03e8d039863e563e049be198c3fd3
     update.updateNow: 99b1054c0f320be9f109c877a5efd0b2
     update.dismiss: c8a59e7135a20b362f9c768b09454fdb
@@ -1188,6 +1328,8 @@ files:
     filePreview.file: 0b27918290ff5323bea1e3b78a9cf04e
     filePreview.previewUnavailable: e49849dafe86101d18db2e35e40ce18a
     filePreview.previewUnavailableDescription: a2c2dc6e43116031e882ab247e4390c3
+    filePreview.largeDocumentTitle: 572ed414cfcbc2b2f68037517b05acd9
+    filePreview.largeDocumentDescription: 9e3a2d405e86cbda7d8058c177533674
     filePreview.textFile: de62d185f177767c1b06714ed2d5a0da
     inspector.properties.valueKind: 4475920d50a2c224b86ebf6e79d38dc7
     inspector.properties.valueKind.text: 9dffbf69ffba8bc38bc4e01abf4b1675
@@ -1238,6 +1380,7 @@ files:
     mobile.vaults.openGitHub: 66ec93052668cd43d0ec1f100bc1824b
     mobile.vaults.deviceCode: 67f981e4910421e95dc4a88be242397b
     mobile.vaults.requestFailed: 23d523bd5f38e459cb818abda1045032
+    mobile.vaults.checkoutWriteFailed: 88ce06acdf115cee302b04bbbb3b5606
     mobile.vaults.catalogFailed: 959d00638eaad955646fa2cafd9002dc
     mobile.editor.loading: 88d1d76b5e54b416c0103fe99cc7fefa
     mobile.editor.readFailed: 9c6c94312466ead61546b567527d7d32
@@ -1362,3 +1505,20 @@ files:
     sharing.readOnly.banner: 375ea827f2615ccd503376bfe4123367
     sharing.revoked.title: a701366b384b7c3f2ee9fecd6d80ae7e
     sharing.revoked.description: f49060d7f6f4c8292b73e0f2279aeeff
+    mobile.workspace.action.deleted: 5fe6005bf6e415c950c011fb65f12b8f
+    mobile.workspace.action.archived: 7d69b3cb4cada18ae61811304f8fbcb5
+    mobile.workspace.action.unarchived: 20fce42367f95d35f0f9ae163848cc58
+    mobile.workspace.action.organized: 91bb171bba89e5ac053d8a5ad90d55d7
+    mobile.workspace.action.unorganized: 7336041546af6d3a34581fac9d822f7f
+    mobile.workspace.action.relationshipRemoved: f9790beb288de958c9aa78147ea2117d
+    mobile.workspace.action.multiple: 9cb9aa460595ca3f9a5b1992a792bd09
+    mobile.workspace.actionFailure.deleted: 99c0ddcab7780a693734a7f85bb3f8f3
+    mobile.workspace.actionFailure.archived: fe39ec7529df67fcf0dc10dca14e408d
+    mobile.workspace.actionFailure.unarchived: 875581b2728987fd0ce570c9754e7128
+    mobile.workspace.actionFailure.organized: 9705c6beb9b61192dca2e1a941bf234c
+    mobile.workspace.actionFailure.unorganized: 33df835c54ec9bac04ad3fdc245e792b
+    mobile.workspace.actionFailure.relationshipRemoved: a39d152cf9b483d106e48617f610cef0
+    mobile.workspace.actionFailure.multiple: b6352ef2b1623ff79cbc7cb6e74f2bc7
+    calendar.quarter: b25cde1e74f3d27f678c2e309e06102e
+    calendar.year: 537c66b24ef5c83b7382cdc3f34885f2
+    calendar.showIcons: 04ccea90e9182ecac0a147e36a26803b

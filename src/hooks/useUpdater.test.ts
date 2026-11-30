@@ -6,6 +6,11 @@ import {
 } from "../lib/appUpdater";
 import { useUpdater } from "./useUpdater";
 
+const mockAddBreadcrumb = vi.hoisted(() => vi.fn());
+vi.mock("@sentry/react", () => ({
+	addBreadcrumb: (...args: unknown[]) => mockAddBreadcrumb(...args),
+}));
+
 vi.mock("../mock-tauri", () => ({
 	isTauri: vi.fn(() => false),
 }));
@@ -234,6 +239,53 @@ describe("useUpdater", () => {
 		expect(result.current.status).toEqual({ state: "idle" });
 	});
 
+	it("ends a stalled update check after its timeout", async () => {
+		vi.mocked(isTauri).mockReturnValue(true);
+		mockInvoke.mockReturnValue(new Promise(() => {}));
+
+		const { result } = renderUpdater("stable", false);
+		let checkPromise: Promise<unknown> | null = null;
+
+		await act(async () => {
+			checkPromise = result.current.actions.checkForUpdates();
+			await Promise.resolve();
+		});
+
+		expect(result.current.status).toEqual({ state: "checking" });
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(120_000);
+			await checkPromise;
+		});
+
+		expect(result.current.status).toEqual({ state: "error", kind: "check" });
+	});
+
+	it("keeps a dismissed check from restoring its late result", async () => {
+		vi.mocked(isTauri).mockReturnValue(true);
+		let resolveCheck: (value: AppUpdateMetadata | null) => void = () => {};
+		mockInvoke.mockReturnValue(
+			new Promise<AppUpdateMetadata | null>((resolve) => {
+				resolveCheck = resolve;
+			}),
+		);
+
+		const { result } = renderUpdater("stable");
+		let checkPromise: Promise<unknown> | null = null;
+		await act(async () => {
+			checkPromise = result.current.actions.checkForUpdates();
+			await Promise.resolve();
+		});
+		act(() => result.current.actions.dismiss());
+
+		await act(async () => {
+			resolveCheck(makeUpdate());
+			await checkPromise;
+		});
+
+		expect(result.current.status).toEqual({ state: "idle" });
+	});
+
 	it("returns available and sets status when an update exists", async () => {
 		const { result, outcome } = await performManualCheck(
 			"stable",
@@ -277,9 +329,39 @@ describe("useUpdater", () => {
 			kind: "error",
 		});
 		expect(console.warn).toHaveBeenCalledWith(
-			"[updater] Failed to check for updates",
+			"[updater] Failed to check for updates: network error",
+			new Error("network error"),
 		);
+		expect(mockAddBreadcrumb).toHaveBeenCalledWith({
+			category: "updater",
+			level: "warning",
+			message: "[updater] Failed to check for updates: network error",
+		});
 		expect(result.current.status).toEqual({ state: "error", kind: "check" });
+	});
+
+	it("explains package-managed Linux updates without retrying the updater", async () => {
+		vi.mocked(isTauri).mockReturnValue(true);
+		installInvokeHandlers({
+			checkResult: new Error("system-package-updates-use-package-manager"),
+		});
+		const hook = renderUpdater("stable");
+		let firstResult: unknown;
+		await act(async () => {
+			firstResult = await hook.result.current.actions.checkForUpdates();
+		});
+		expect(firstResult).toEqual({ kind: "package" });
+		expect(hook.result.current.status).toEqual({
+			state: "error",
+			kind: "package",
+		});
+		mockInvoke.mockClear();
+		await act(async () => {
+			expect(await hook.result.current.actions.checkForUpdates()).toEqual({
+				kind: "package",
+			});
+		});
+		expect(mockInvoke).not.toHaveBeenCalled();
 	});
 
 	it("dismiss resets the banner state", async () => {
@@ -373,7 +455,15 @@ describe("useUpdater", () => {
 			await result.current.actions.startDownload();
 		});
 
-		expect(console.warn).toHaveBeenCalledWith("[updater] Download failed");
+		expect(console.warn).toHaveBeenCalledWith(
+			"[updater] Download failed: download failed",
+			new Error("download failed"),
+		);
+		expect(mockAddBreadcrumb).toHaveBeenCalledWith({
+			category: "updater",
+			level: "warning",
+			message: "[updater] Download failed: download failed",
+		});
 		expect(result.current.status).toEqual({ state: "error", kind: "download" });
 	});
 });

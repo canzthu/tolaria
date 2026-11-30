@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { subscribeTooltipInput, tooltipMayOpen } from "@/lib/tooltipTouchGate";
 import { cn } from "@/lib/utils";
 
 function TooltipProvider({
@@ -18,10 +19,55 @@ function TooltipProvider({
 	);
 }
 
+/**
+ * A tap never opens a tooltip (TOL-419): only a mouse, a trackpad or keyboard focus do. Decided
+ * once per opening, so it also covers tooltips their owner opens itself.
+ */
+function useTouchSafeOpen(requested: boolean): boolean {
+	const [opening, setOpening] = React.useState({
+		requested: false,
+		allowed: false,
+	});
+	if (opening.requested !== requested) {
+		setOpening({ requested, allowed: requested && tooltipMayOpen() });
+	}
+	React.useEffect(
+		() =>
+			subscribeTooltipInput(() => {
+				setOpening({
+					requested,
+					allowed: requested && tooltipMayOpen(),
+				});
+			}),
+		[requested],
+	);
+	return requested && opening.allowed;
+}
+
 function Tooltip({
+	open,
+	defaultOpen = false,
+	onOpenChange,
 	...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+	const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+	const handleOpenChange = React.useCallback(
+		(next: boolean) => {
+			if (next && !tooltipMayOpen()) return;
+			setUncontrolledOpen(next);
+			onOpenChange?.(next);
+		},
+		[onOpenChange],
+	);
+	const shown = useTouchSafeOpen(open ?? uncontrolledOpen);
+	return (
+		<TooltipPrimitive.Root
+			data-slot="tooltip"
+			open={shown}
+			onOpenChange={handleOpenChange}
+			{...props}
+		/>
+	);
 }
 
 function TooltipTrigger({
@@ -51,7 +97,7 @@ const TooltipContent = React.forwardRef<
 				data-slot="tooltip-content"
 				sideOffset={sideOffset}
 				collisionPadding={collisionPadding}
-				className="z-50 origin-(--radix-tooltip-content-transform-origin)"
+				className="z-[1400] origin-(--radix-tooltip-content-transform-origin)"
 				// Keep content wrapper unzoomed for correct positioning
 				style={{ zoom: 1 }}
 				{...props}

@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/react";
 import {
 	type Dispatch,
 	type SetStateAction,
@@ -17,6 +18,34 @@ import { formatCalendarVersionForDisplay } from "../utils/calendarVersion";
 import { openExternalUrl } from "../utils/url";
 
 const RELEASE_NOTES_URL = "https://tolaria.md/releases/";
+const UPDATER_CHECK_TIMEOUT_MS = 120_000;
+
+function reportUpdaterFailure(
+	action: "check" | "download",
+	error: unknown,
+): void {
+	const details = error instanceof Error ? error.message : String(error);
+	const message = `[updater] ${action === "check" ? "Failed to check for updates" : "Download failed"}: ${details}`;
+	console.warn(message, error);
+	Sentry.addBreadcrumb({
+		category: "updater",
+		level: "warning",
+		message,
+	});
+}
+
+function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+	const deadline = new Promise<never>((_resolve, reject) => {
+		timeout = setTimeout(
+			() => reject(new Error("Update check timed out")),
+			timeoutMs,
+		);
+	});
+	return Promise.race([operation, deadline]).finally(() => {
+		if (timeout) clearTimeout(timeout);
+	});
+}
 
 interface UpdateVersionInfo {
 	version: string;
@@ -29,11 +58,12 @@ export type UpdateStatus =
 	| ({ state: "available"; notes: string | undefined } & UpdateVersionInfo)
 	| ({ state: "downloading"; progress: number } & UpdateVersionInfo)
 	| ({ state: "ready" } & UpdateVersionInfo)
-	| { state: "error"; kind: "check" | "download" };
+	| { state: "error"; kind: "check" | "download" | "package" };
 
 export type UpdateCheckResult =
 	| { kind: "up-to-date" }
 	| ({ kind: "available" } & UpdateVersionInfo)
+	| { kind: "package" }
 	| { kind: "error" };
 
 export interface UpdateActions {
@@ -91,70 +121,137 @@ function createDownloadProgressHandler(
 	};
 }
 
+function applyUpdateCheckResult({
+	checkId,
+	currentCheckId,
+	update,
+	updateRef,
+	setStatus,
+}: {
+	checkId: number;
+	currentCheckId: number;
+	update: AppUpdateMetadata | null;
+	updateRef: { current: AppUpdateMetadata | null };
+	setStatus: Dispatch<SetStateAction<UpdateStatus>>;
+}): UpdateCheckResult {
+	if (checkId !== currentCheckId) return { kind: "error" };
+	if (!update) {
+		updateRef.current = null;
+		setStatus({ state: "idle" });
+		return { kind: "up-to-date" };
+	}
+
+	const versionInfo = createVersionInfo(update.version);
+	updateRef.current = update;
+	setStatus(toAvailableStatus(update));
+	return { kind: "available", ...versionInfo };
+}
+
+function reportUpdateCheckFailure(
+	checkId: number,
+	currentCheckId: number,
+	setStatus: Dispatch<SetStateAction<UpdateStatus>>,
+	error: unknown,
+): UpdateCheckResult {
+	if (checkId !== currentCheckId) return { kind: "error" };
+	if (String(error).includes("system-package-updates-use-package-manager")) {
+		setStatus({ state: "error", kind: "package" });
+		return { kind: "package" };
+	}
+	reportUpdaterFailure("check", error);
+	setStatus({ state: "error", kind: "check" });
+	return { kind: "error" };
+}
+
+function useAutomaticUpdateCheck(
+	automaticChecksEnabled: boolean,
+	checkForUpdates: () => Promise<UpdateCheckResult>,
+): void {
+	useEffect(() => {
+		if (!automaticChecksEnabled || !isTauri()) return;
+		const timer = setTimeout(() => checkForUpdates(), 3000);
+		return () => clearTimeout(timer);
+	}, [automaticChecksEnabled, checkForUpdates]);
+}
+
+async function downloadUpdate({
+	update,
+	releaseChannel,
+	setStatus,
+}: {
+	update: AppUpdateMetadata | null;
+	releaseChannel: string | null | undefined;
+	setStatus: Dispatch<SetStateAction<UpdateStatus>>;
+}): Promise<void> {
+	if (!update) return;
+	const versionInfo = createVersionInfo(update.version);
+	setStatus({ state: "downloading", ...versionInfo, progress: 0 });
+	try {
+		await downloadAndInstallAppUpdate(
+			releaseChannel,
+			update.version,
+			createDownloadProgressHandler(versionInfo, setStatus),
+		);
+		setStatus((prev) =>
+			prev.state === "downloading" ? { state: "ready", ...versionInfo } : prev,
+		);
+	} catch (error) {
+		reportUpdaterFailure("download", error);
+		setStatus({ state: "error", kind: "download" });
+	}
+}
+
 export function useUpdater(
 	releaseChannel: string | null | undefined,
 	automaticChecksEnabled = true,
 ): { status: UpdateStatus; actions: UpdateActions } {
 	const [status, setStatus] = useState<UpdateStatus>({ state: "idle" });
 	const updateRef = useRef<AppUpdateMetadata | null>(null);
+	const checkSequence = useRef(0);
+	const packageUpdateRef = useRef(false);
 
 	const checkForUpdates = useCallback(async (): Promise<UpdateCheckResult> => {
 		if (!isTauri()) return { kind: "up-to-date" };
+		if (packageUpdateRef.current) {
+			setStatus({ state: "error", kind: "package" });
+			return { kind: "package" };
+		}
 
+		const checkId = ++checkSequence.current;
 		setStatus({ state: "checking" });
 
 		try {
-			const update = await checkForAppUpdate(releaseChannel);
-			if (!update) {
-				updateRef.current = null;
-				setStatus({ state: "idle" });
-				return { kind: "up-to-date" };
-			}
-
-			const versionInfo = createVersionInfo(update.version);
-			updateRef.current = update;
-			setStatus(toAvailableStatus(update));
-			return { kind: "available", ...versionInfo };
-		} catch {
-			console.warn("[updater] Failed to check for updates");
-			setStatus({ state: "error", kind: "check" });
-			return { kind: "error" };
+			const update = await withTimeout(
+				checkForAppUpdate(releaseChannel),
+				UPDATER_CHECK_TIMEOUT_MS,
+			);
+			return applyUpdateCheckResult({
+				checkId,
+				currentCheckId: checkSequence.current,
+				update,
+				updateRef,
+				setStatus,
+			});
+		} catch (error) {
+			const result = reportUpdateCheckFailure(
+				checkId,
+				checkSequence.current,
+				setStatus,
+				error,
+			);
+			if (result.kind === "package") packageUpdateRef.current = true;
+			return result;
 		}
 	}, [releaseChannel]);
 
-	useEffect(() => {
-		if (!automaticChecksEnabled) return;
-		if (!isTauri()) return;
-		const timer = setTimeout(() => {
-			checkForUpdates();
-		}, 3000);
-		return () => clearTimeout(timer);
-	}, [automaticChecksEnabled, checkForUpdates]);
+	useAutomaticUpdateCheck(automaticChecksEnabled, checkForUpdates);
 
 	const startDownload = useCallback(async () => {
-		const update = updateRef.current;
-		if (!update) return;
-
-		const versionInfo = createVersionInfo(update.version);
-		setStatus({ state: "downloading", ...versionInfo, progress: 0 });
-
-		try {
-			await downloadAndInstallAppUpdate(
-				releaseChannel,
-				update.version,
-				createDownloadProgressHandler(versionInfo, setStatus),
-			);
-
-			// If Finished wasn't emitted via callback, set ready after await resolves
-			setStatus((prev) =>
-				prev.state === "downloading"
-					? { state: "ready", ...versionInfo }
-					: prev,
-			);
-		} catch {
-			console.warn("[updater] Download failed");
-			setStatus({ state: "error", kind: "download" });
-		}
+		await downloadUpdate({
+			update: updateRef.current,
+			releaseChannel,
+			setStatus,
+		});
 	}, [releaseChannel]);
 
 	const openReleaseNotes = useCallback(() => {
@@ -162,6 +259,7 @@ export function useUpdater(
 	}, []);
 
 	const dismiss = useCallback(() => {
+		checkSequence.current += 1;
 		updateRef.current = null;
 		setStatus({ state: "idle" });
 	}, []);

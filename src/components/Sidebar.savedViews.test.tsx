@@ -69,11 +69,13 @@ describe("Sidebar saved views", () => {
 
 			expect(navItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
 			expect(countChip).toHaveStyle({
-				background: "var(--muted)",
 				height: "20px",
 				padding: "0 6px",
 			});
-			expect(countChip.className).toContain("text-muted-foreground");
+			expect(countChip).toHaveClass("bg-transparent");
+			expect(countChip.className).toContain(
+				"group-hover/sidebar-row:bg-transparent",
+			);
 		});
 
 		it("aligns top-nav count pills to the same trailing column as view rows", () => {
@@ -91,15 +93,15 @@ describe("Sidebar saved views", () => {
 			expect(topNavItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
 			expect(viewItem).toHaveStyle({ padding: "6px 8px 6px 12px" });
 			expect(topNavCount).toHaveStyle({
-				background: "var(--muted)",
 				height: "20px",
 				padding: "0 6px",
 			});
 			expect(viewCount).toHaveStyle({
-				background: "var(--muted)",
 				height: "20px",
 				padding: "0 6px",
 			});
+			expect(topNavCount).toHaveClass("bg-transparent");
+			expect(viewCount).toHaveClass("bg-transparent");
 		});
 
 		it("renders phosphor view icons without leaking the raw icon name", () => {
@@ -127,7 +129,7 @@ describe("Sidebar saved views", () => {
 			expect(screen.queryByText("rocket")).not.toBeInTheDocument();
 		});
 
-		it("uses saved view color metadata for sidebar accents", () => {
+		it("uses saved view color metadata for icons while keeping labels neutral", () => {
 			const coloredViews = [
 				{
 					filename: "active-projects.yml",
@@ -154,15 +156,10 @@ describe("Sidebar saved views", () => {
 			const icon = navItem.querySelector("svg");
 			const countChip = within(navItem).getByTestId("view-count-chip");
 
-			expect(navItem).toHaveStyle({
-				background: "var(--accent-blue-light)",
-				color: "var(--accent-blue)",
-			});
+			expect(navItem).toHaveClass("bg-[var(--sidebar-item-highlight)]", "text-foreground");
 			expect(icon).toHaveStyle({ color: "var(--accent-blue)" });
-			expect(countChip).toHaveStyle({
-				background: "var(--accent-blue)",
-				color: "var(--text-inverse)",
-			});
+			expect(countChip).toHaveClass("bg-transparent", "font-medium");
+			expect(countChip).toHaveClass("text-foreground");
 		});
 
 		it("keeps the default active styling when a saved view color is invalid", () => {
@@ -190,7 +187,7 @@ describe("Sidebar saved views", () => {
 				.getByText("Active Projects")
 				.closest('[class*="cursor-pointer"]');
 
-			expect(navItem.className).toContain("text-primary");
+			expect(navItem).toHaveClass("text-foreground");
 			expect(navItem.getAttribute("style")).not.toContain("--accent-");
 		});
 

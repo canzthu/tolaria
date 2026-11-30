@@ -120,8 +120,7 @@ commands:
           name: Install Tauri Linux dependencies and Rust toolchain
           command: |
             set -euo pipefail
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends \
+            bash scripts/ci-apt-install.sh --no-install-recommends \
               build-essential \
               file \
               libayatana-appindicator3-dev \
@@ -410,7 +409,8 @@ jobs:
 
   # Validation runs as independent jobs so the slowest one, not their sum, sets the wall clock.
   # Job inputs, for skip_unless_changed: frontend jobs ignore Rust sources and docs/; Rust jobs
-  # need src-tauri/, the shared JSON contracts it embeds (src/shared/, mcp-server/), or CI config.
+  # need src-tauri/, the shared JSON contracts it embeds (src/shared/, mcp-server/), CI config or
+  # the CI apt install helper.
   static-gates:
     executor: node
     steps:
@@ -426,41 +426,16 @@ jobs:
           name: CodeScene project health gate
           command: |
             set -euo pipefail
-            if [[ -z "${CODESCENE_PAT:-}" || -z "${CODESCENE_PROJECT_ID:-}" ]]; then
-              echo "CODESCENE_PAT and CODESCENE_PROJECT_ID are required." >&2
-              exit 1
-            fi
-            hotspot_threshold="$(awk -F= '/^HOTSPOT_THRESHOLD=/{print $2}' .codescene-thresholds)"
-            average_threshold="$(awk -F= '/^AVERAGE_THRESHOLD=/{print $2}' .codescene-thresholds)"
-            response="$(curl -fsS \
-              -H "Authorization: Bearer ${CODESCENE_PAT}" \
-              -H "Accept: application/json" \
-              "https://api.codescene.io/v2/projects/${CODESCENE_PROJECT_ID}")"
-            HOTSPOT_SCORE="$(jq -r '.analysis.hotspot_code_health.now' \<<<"$response")" \
-            AVERAGE_SCORE="$(jq -r '.analysis.code_health.now' \<<<"$response")" \
-            HOTSPOT_THRESHOLD="$hotspot_threshold" \
-            AVERAGE_THRESHOLD="$average_threshold" \
-              node -e '
-                const read = (name) => {
-                  const value = Number.parseFloat(process.env[name] ?? "");
-                  if (!Number.isFinite(value)) throw new Error(`${name} is not numeric`);
-                  return value;
-                };
-                const hotspot = read("HOTSPOT_SCORE");
-                const average = read("AVERAGE_SCORE");
-                const hotspotThreshold = read("HOTSPOT_THRESHOLD");
-                const averageThreshold = read("AVERAGE_THRESHOLD");
-                console.log(`Hotspot Code Health: ${hotspot.toFixed(2)} (threshold ${hotspotThreshold.toFixed(2)})`);
-                console.log(`Average Code Health: ${average.toFixed(2)} (threshold ${averageThreshold.toFixed(2)})`);
-                if (hotspot < hotspotThreshold || average < averageThreshold) {
-                  console.error("CodeScene project health gate failed");
-                  process.exit(1);
-                }
-              '
+            bash scripts/check-codescene-project-health.test.sh
+            bash scripts/check-codescene-project-health.sh
+      - run:
+          name: CI apt install helper test
+          command: bash scripts/ci-apt-install.test.sh
       - run:
           name: Documentation build check
           command: |
             set -euo pipefail
+            bash scripts/verify-pages-site.test.sh
             if git diff --name-only "$DIFF_BASE_SHA" HEAD | grep -qE '^(docs/|site/|scripts/build-agent-docs\.mjs|package\.json|pnpm-lock\.yaml|\.circleci/)'; then
               pnpm docs:build
             else
@@ -550,7 +525,7 @@ jobs:
       - checkout
       - skip_unless_changed:
           scope: rust-coverage
-          paths: "^(src-tauri/|src/shared/|mcp-server/|\\.circleci/|rust-toolchain)"
+          paths: "^(src-tauri/|src/shared/|mcp-server/|\\.circleci/|rust-toolchain|scripts/ci-apt-install\\.sh)"
       - install_rust_ci_toolchain
       - install_node_runtime
       - restore_cache:
@@ -574,7 +549,6 @@ jobs:
             mkdir -p "$HOME/Documents" coverage
             cargo llvm-cov \
               --manifest-path src-tauri/Cargo.toml \
-              --no-clean \
               --ignore-filename-regex "lib\\.rs|main\\.rs|menu\\.rs" \
               --fail-under-lines 85 \
               --lcov \
@@ -602,7 +576,7 @@ jobs:
       - checkout
       - skip_unless_changed:
           scope: rust-lint
-          paths: "^(src-tauri/|src/shared/|mcp-server/|\\.circleci/|rust-toolchain)"
+          paths: "^(src-tauri/|src/shared/|mcp-server/|\\.circleci/|rust-toolchain|scripts/ci-apt-install\\.sh)"
       - install_rust_ci_toolchain
       - restore_cache:
           keys:
@@ -762,12 +736,10 @@ jobs:
             
             echo "Container smoke test passed"
 
-  web-gates:
-    executor: browser
-    # Each container builds the bundle and runs one Playwright shard into a blob report;
-    # web-gates-report merges the blobs into one HTML/JUnit report and records the pass marker
-    # (containers in a parallel job cannot, see mark_validated).
-    parallelism: 4
+  web-build:
+    executor: node
+    # Builds apps/web/dist once and hands it to every web-gates container through the workspace
+    # (TOL-241), instead of each container building the same bundle.
     steps:
       - checkout
       - skip_unless_changed:
@@ -775,36 +747,83 @@ jobs:
           ignore: "^(src-tauri/.*\\.rs|docs/(?!web/))"
           paths: "^(apps/|packages/|src/|docs/web/)"
       - install_frontend_dependencies
+      - run:
+          name: Build web bundle
+          command: pnpm build:web
+      - persist_to_workspace:
+          root: apps/web
+          paths:
+            - dist
+
+  web-server-tests:
+    executor: node
+    # The server tests run beside the Playwright shards rather than on one of them, so the
+    # timing-based split below keeps the containers even.
+    steps:
+      - checkout
+      - skip_unless_changed:
+          scope: web-gates
+          ignore: "^(src-tauri/.*\\.rs|docs/(?!web/))"
+          paths: "^(apps/|packages/|src/|docs/web/)"
+      - install_frontend_dependencies
+      - run:
+          name: Server tests with coverage
+          command: pnpm test:server
+
+  web-gates:
+    executor: browser
+    # Each container runs a timing-balanced set of web spec files (every project) on the bundle
+    # from web-build into a blob report; web-gates-report merges the blobs into one HTML/JUnit
+    # report and records the pass marker (containers in a parallel job cannot, see mark_validated).
+    parallelism: 6
+    steps:
+      - checkout
+      - skip_unless_changed:
+          scope: web-gates
+          ignore: "^(src-tauri/.*\\.rs|docs/(?!web/))"
+          paths: "^(apps/|packages/|src/|docs/web/)"
+      - attach_workspace:
+          at: apps/web
+      - install_frontend_dependencies
       - restore_cache:
           keys:
-            - playwright-v1-{{ checksum "pnpm-lock.yaml" }}
+            - web-gates-playwright-v1-{{ checksum "pnpm-lock.yaml" }}
+            - web-gates-playwright-v1-
             - playwright-v1-
       - run:
           name: Install Playwright browsers
           command: pnpm exec playwright install --with-deps chromium webkit
       - save_cache:
-          key: playwright-v1-{{ checksum "pnpm-lock.yaml" }}
+          key: web-gates-playwright-v1-{{ checksum "pnpm-lock.yaml" }}
           paths:
             - ~/.cache/ms-playwright
-      - run:
-          name: Server tests with coverage (first container)
-          command: |
-            if [[ "${CIRCLE_NODE_INDEX:-0}" == "0" ]]; then
-              pnpm test:server
-            else
-              echo "Server tests run on container 0."
-            fi
-      - run:
-          name: Build web bundle
-          command: pnpm build:web
       - run:
           name: Web Playwright shard (Chromium, WebKit, iPhone, iPad, collab)
           command: |
             set -euo pipefail
+            test -f apps/web/dist/index.html
+            # Playwright's own --shard splits by test count in project order, which left one
+            # container with most of the WebKit run. Splitting whole spec files by the timings
+            # this job stored last time keeps the containers even; web-gates-report checks that
+            # the shards together ran every listed test.
+            mapfile -t specs < <(
+              cd apps/web/tests &&
+                find . -name '*.spec.ts' | sed 's#^\./##' | sort |
+                circleci tests split --split-by=timings --timings-type=classname --time-default=30s
+            )
+            if [[ "${#specs[@]}" -eq 0 ]]; then
+              echo "No spec files for container ${CIRCLE_NODE_INDEX}" >&2
+              exit 1
+            fi
+            printf 'Container %s specs:\n' "${CIRCLE_NODE_INDEX}"
+            printf '  %s\n' "${specs[@]}"
             shard=$((CIRCLE_NODE_INDEX + 1))
             PLAYWRIGHT_BLOB_OUTPUT_DIR=/tmp/web-blob-reports \
             PLAYWRIGHT_BLOB_OUTPUT_NAME="report-${shard}.zip" \
-              pnpm playwright:web --shard="${shard}/${CIRCLE_NODE_TOTAL}" --reporter=dot,blob
+            PLAYWRIGHT_JUNIT_OUTPUT_FILE=/tmp/web-junit/results.xml \
+              pnpm playwright:web --reporter=dot,blob,junit "${specs[@]/#/apps/web/tests/}"
+      - store_test_results:
+          path: /tmp/web-junit
       - persist_to_workspace:
           root: /tmp/web-blob-reports
           paths:
@@ -834,11 +853,22 @@ jobs:
             PLAYWRIGHT_JUNIT_OUTPUT_FILE=test-results/web-junit/results.xml \
               pnpm exec playwright merge-reports --config apps/web/playwright.config.ts \
                 --reporter=html,junit /tmp/web-blob-reports
-      - store_test_results:
-          path: test-results/web-junit
+      - run:
+          name: Check the shards ran every web test once
+          command: |
+            set -euo pipefail
+            listed="$(pnpm exec playwright test --config apps/web/playwright.config.ts --list |
+              sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p')"
+            merged="$(grep -o '<testsuites [^>]*' test-results/web-junit/results.xml |
+              sed -n 's/.* tests="\([0-9]*\)".*/\1/p')"
+            echo "Listed ${listed:-?} tests; the merged shard report has ${merged:-?}."
+            [[ -n "$listed" && "$listed" == "$merged" ]]
       - store_artifacts:
           path: test-results/web-report
           destination: web-playwright-report
+      - store_artifacts:
+          path: test-results/web-junit
+          destination: web-playwright-junit
       - mark_validated:
           scope: web-gates
 
@@ -881,10 +911,7 @@ jobs:
       - run:
           name: Install Linux build dependencies
           command: |
-            # Keep needrestart from opening an interactive prompt on machine images.
-            export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
-            sudo -E apt-get update
-            sudo -E apt-get install -y \
+            bash scripts/ci-apt-install.sh \
               build-essential \
               libayatana-appindicator3-dev \
               librsvg2-dev \
@@ -975,6 +1002,8 @@ jobs:
         type: enum
         enum: [aarch64-apple-darwin, x86_64-apple-darwin]
     macos:
+      # CircleCI lists this Xcode image for m4pro.medium in its macOS image table:
+      # https://circleci.com/docs/guides/execute/using-macos/
       xcode: 16.4.0
     resource_class: m4pro.medium
     environment:
@@ -1041,11 +1070,28 @@ jobs:
             source /tmp/tolaria-release/release.env
             export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$TAURI_KEY_PASSWORD"
             export VITE_SENTRY_RELEASE="$VERSION"
+            # Tauri 2.12.1 invokes actool with a closed stdin; Icon Composer
+            # inputs can make actool crash unless it receives /dev/null.
+            icon_tools="$(mktemp -d)"
+            cat > "$icon_tools/actool" <<'ACTOOL'
+            #!/bin/bash
+            exec xcrun actool "$@" </dev/null
+            ACTOOL
+            chmod +x "$icon_tools/actool"
+            export PATH="$icon_tools:$PATH"
             if [[ "<< parameters.channel >>" == "alpha" ]]; then
               pnpm tauri build --target "<< parameters.target >>" --bundles app
             else
               pnpm tauri build --target "<< parameters.target >>"
             fi
+            app_path="$(find "src-tauri/target/<< parameters.target >>/release/bundle/macos" -maxdepth 1 -type d -name '*.app' -print -quit)"
+            test -n "$app_path"
+            test -s "$app_path/Contents/Assets.car"
+            icon_name="$(plutil -extract CFBundleIconName raw "$app_path/Contents/Info.plist")"
+            test -n "$icon_name"
+            assetutil="$(xcrun --find assetutil)"
+            "$assetutil" --info "$app_path/Contents/Assets.car" > /tmp/tolaria-assets-info.json
+            node scripts/check-macos-icon-catalog.mjs "$icon_name" < /tmp/tolaria-assets-info.json
       - run:
           name: Collect macOS artifacts
           command: |
@@ -1624,58 +1670,8 @@ jobs:
           name: Build documentation and release pages
           command: |
             set -euo pipefail
-            VITEPRESS_BASE="/" pnpm docs:build
-            dist="site/.vitepress/dist"
-            mkdir -p "$dist/alpha" "$dist/stable" "$dist/download" "$dist/releases" "$dist/stable/download"
-            gh api \
-              -H "Accept: application/vnd.github.html+json" \
-              repos/refactoringhq/tolaria/releases \
-              --paginate > "$dist/releases.json"
-            stable_tag="$(
-              gh release list \
-                --repo refactoringhq/tolaria \
-                --limit 100 \
-                --json tagName,isDraft,isPrerelease \
-                --jq '[.[] | select(.isDraft == false and .isPrerelease == false)][0].tagName // ""'
-            )"
-            if [[ -n "$stable_tag" ]]; then
-              gh release download \
-                --repo refactoringhq/tolaria \
-                "$stable_tag" \
-                --pattern stable-latest.json \
-                --output "$dist/stable/latest.json" ||
-                printf '{}\n' > "$dist/stable/latest.json"
-            else
-              printf '{}\n' > "$dist/stable/latest.json"
-            fi
-            alpha_tag="$(
-              gh release list \
-                --repo refactoringhq/tolaria \
-                --limit 100 \
-                --json tagName,isDraft,isPrerelease \
-                --jq '[.[] | select(.isDraft == false and .isPrerelease == true)][0].tagName // ""'
-            )"
-            if [[ -n "$alpha_tag" ]]; then
-              gh release download \
-                --repo refactoringhq/tolaria \
-                "$alpha_tag" \
-                --pattern alpha-latest.json \
-                --output "$dist/alpha/latest.json" ||
-                printf '{}\n' > "$dist/alpha/latest.json"
-            else
-              printf '{}\n' > "$dist/alpha/latest.json"
-            fi
-            bun scripts/build-release-download-page.ts \
-              --latest-json "$dist/stable/latest.json" \
-              --releases-json "$dist/releases.json" \
-              --output-file "$dist/download/index.html"
-            bun scripts/build-release-history-page.ts \
-              --releases-json "$dist/releases.json" \
-              --output-file "$dist/releases/index.html"
-            cp "$dist/download/index.html" "$dist/stable/download/index.html"
-            cp "$dist/alpha/latest.json" "$dist/latest.json"
-            cp "$dist/alpha/latest.json" "$dist/latest-canary.json"
-            touch "$dist/.nojekyll"
+            GITHUB_REPOSITORY=refactoringhq/tolaria bash scripts/build-pages-site.sh site/.vitepress/dist
+            touch site/.vitepress/dist/.nojekyll
       - run:
           name: Publish gh-pages branch
           command: |
@@ -1818,7 +1814,21 @@ workflows:
               ignore: gh-pages
             tags:
               ignore: /.*/
+      - web-build:
+          filters:
+            branches:
+              ignore: gh-pages
+            tags:
+              ignore: /.*/
+      - web-server-tests:
+          filters:
+            branches:
+              ignore: gh-pages
+            tags:
+              ignore: /.*/
       - web-gates:
+          requires:
+            - web-build
           filters:
             branches:
               ignore: gh-pages
@@ -1827,6 +1837,7 @@ workflows:
       - web-gates-report:
           requires:
             - web-gates
+            - web-server-tests
           filters:
             branches:
               ignore: gh-pages
